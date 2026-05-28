@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+!.env.practice2.example
+*.log
+logs/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.deploy_deps/
+.deploy_deps_py314/
+.deploy_browser/
+.DS_Store
+Thumbs.db
