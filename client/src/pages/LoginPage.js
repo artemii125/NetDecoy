@@ -58,7 +58,7 @@ export default function LoginPage() {
   return (
     <div className="auth-screen">
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <p className="eyebrow">EventSecure</p>
+        <p className="eyebrow">NetDecoy</p>
         <h1>Вход в систему</h1>
 
         {error && (

@@ -70,7 +70,7 @@ export default function RegisterPage() {
   return (
     <div className="auth-screen">
       <form className="auth-card" onSubmit={handleSubmit} noValidate>
-        <p className="eyebrow">Новая учетная запись</p>
+        <p className="eyebrow">NetDecoy · новая учетная запись</p>
         <h1>Регистрация</h1>
 
         {error && (

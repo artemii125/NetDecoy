@@ -8,6 +8,8 @@ export function publicUser(user) {
     username: user.username,
     email: user.email,
     role: user.role,
-    created_at: user.created_at
+    is_active: user.is_active,
+    created_at: user.created_at,
+    updated_at: user.updated_at,
   };
 }

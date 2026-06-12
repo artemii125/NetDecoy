@@ -7,7 +7,7 @@ export function setUnauthorizedHandler(handler) {
 }
 
 function authHeaders() {
-  const token = localStorage.getItem("security_token");
+  const token = localStorage.getItem("netdecoy_token");
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -78,55 +78,49 @@ export const api = {
     }),
   me: () => request("/auth/me"),
   dashboard: () => request("/dashboard"),
+  listenerStatus: () => request("/listener/status"),
+  reloadListener: () => request("/listener/reload", { method: "POST" }),
   audit: (params = {}) => request(`/audit${toQuery(params)}`),
-  events: (params = {}) => request(`/events${toQuery(params)}`),
-  event: (id) => request(`/events/${id}`),
-  createEvent: (payload) =>
-    request("/events", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updateEvent: (id, payload) =>
-    request(`/events/${id}`, {
+  users: (params = {}) => request(`/users${toQuery(params)}`),
+  updateUser: (id, payload) =>
+    request(`/users/${id}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
-  deleteEvent: (id) => request(`/events/${id}`, { method: "DELETE" }),
-  zones: (params = {}) => request(`/zones${toQuery(params)}`),
-  createZone: (payload) =>
-    request("/zones", {
+  services: (params = {}) => request(`/services${toQuery(params)}`),
+  service: (id) => request(`/services/${id}`),
+  createService: (payload) =>
+    request("/services", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateZone: (id, payload) =>
-    request(`/zones/${id}`, {
+  updateService: (id, payload) =>
+    request(`/services/${id}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
-  deleteZone: (id) => request(`/zones/${id}`, { method: "DELETE" }),
-  incidents: (params = {}) => request(`/incidents${toQuery(params)}`),
-  incident: (id) => request(`/incidents/${id}`),
-  createIncident: (payload) =>
-    request("/incidents", {
+  deleteService: (id) => request(`/services/${id}`, { method: "DELETE" }),
+  attempts: (params = {}) => request(`/attempts${toQuery(params)}`),
+  attempt: (id) => request(`/attempts/${id}`),
+  deleteAttempt: (id) => request(`/attempts/${id}`, { method: "DELETE" }),
+  alerts: (params = {}) => request(`/alerts${toQuery(params)}`),
+  alert: (id) => request(`/alerts/${id}`),
+  updateAlert: (id, payload) =>
+    request(`/alerts/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  deleteAlert: (id) => request(`/alerts/${id}`, { method: "DELETE" }),
+  rules: (params = {}) => request(`/rules${toQuery(params)}`),
+  createRule: (payload) =>
+    request("/rules", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateIncident: (id, payload) =>
-    request(`/incidents/${id}`, {
+  updateRule: (id, payload) =>
+    request(`/rules/${id}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
-  deleteIncident: (id) => request(`/incidents/${id}`, { method: "DELETE" }),
-  personnel: (params = {}) => request(`/personnel${toQuery(params)}`),
-  createPerson: (payload) =>
-    request("/personnel", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  updatePerson: (id, payload) =>
-    request(`/personnel/${id}`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    }),
-  deletePerson: (id) => request(`/personnel/${id}`, { method: "DELETE" }),
+  deleteRule: (id) => request(`/rules/${id}`, { method: "DELETE" }),
 };

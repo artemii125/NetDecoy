@@ -1,36 +1,45 @@
+import {
+  alertStatusLabel,
+  eventTypeLabel,
+  listenerStateLabel,
+  riskLabel,
+  roleName,
+  serviceTypeLabel,
+} from "../utils/format.js";
+
 const labels = {
-  low: "Низкий",
-  medium: "Средний",
-  high: "Высокий",
-  critical: "Критический",
-  planned: "План",
-  active: "Активно",
-  completed: "Завершено",
-  cancelled: "Отменено",
-  internal: "Внутреннее",
-  external: "Внешнее",
-  new: "Новый",
-  in_progress: "В работе",
-  resolved: "Решен",
-  false_alarm: "Ложный",
-  perimeter: "Периметр",
-  entry: "Вход",
-  stage: "Сцена",
-  backstage: "Backstage",
-  evacuation: "Эвакуация",
-  medical: "Медпункт",
-  parking: "Парковка",
-  ready: "Готова",
-  limited: "Ограничена",
-  closed: "Закрыта",
-  scheduled: "Запланирован",
-  on_shift: "На смене",
-  standby: "Резерв",
-  off_shift: "Смена завершена",
+  risk: riskLabel,
+  serviceType: serviceTypeLabel,
+  alertStatus: alertStatusLabel,
+  listenerState: listenerStateLabel,
+  eventType: eventTypeLabel,
+  role: roleName,
+  binary: (value) => (isPositive(value) ? "Включено" : "Отключено"),
+  enabled: (value) => (isPositive(value) ? "Включено" : "Отключено"),
+  disabled: () => "Отключено",
+  userState: (value) => (isPositive(value) ? "Активен" : "Отключен"),
+  active: () => "Активен",
+  inactive: () => "Отключен",
+  severity: riskLabel,
 };
 
-export default function StatusBadge({ value }) {
-  return (
-    <span className={`badge badge-${value}`}>{labels[value] || value}</span>
-  );
+function isPositive(value) {
+  return value === true || value === "true" || value === "enabled" || value === "active";
+}
+
+export default function StatusBadge({ value, kind = "severity" }) {
+  const label = labels[kind]?.(value) || value;
+  const valueKey = String(value).replace(/\s+/g, "_");
+  const classes = ["badge", `badge-${valueKey}`];
+
+  if (
+    ["binary", "enabled", "userState", "active"].includes(kind) &&
+    isPositive(value)
+  ) {
+    classes.push("badge-low");
+  } else if (["binary", "enabled", "userState", "active", "disabled", "inactive"].includes(kind)) {
+    classes.push("badge-closed");
+  }
+
+  return <span className={classes.join(" ")}>{label}</span>;
 }

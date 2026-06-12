@@ -1,18 +1,19 @@
-﻿import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout.js";
 import ProtectedRoute from "./components/ProtectedRoute.js";
 import AuditPage from "./pages/AuditPage.js";
+import AttemptDetail from "./pages/AttemptDetail.js";
+import AttemptsPage from "./pages/AttemptsPage.js";
 import Dashboard from "./pages/Dashboard.js";
-import EventDetail from "./pages/EventDetail.js";
-import EventForm from "./pages/EventForm.js";
-import EventsPage from "./pages/EventsPage.js";
-import IncidentDetail from "./pages/IncidentDetail.js";
-import IncidentForm from "./pages/IncidentForm.js";
-import IncidentsPage from "./pages/IncidentsPage.js";
+import AlertDetail from "./pages/AlertDetail.js";
+import AlertsPage from "./pages/AlertsPage.js";
 import LoginPage from "./pages/LoginPage.js";
-import PersonnelPage from "./pages/PersonnelPage.js";
 import RegisterPage from "./pages/RegisterPage.js";
-import ZonesPage from "./pages/ZonesPage.js";
+import RulesPage from "./pages/RulesPage.js";
+import ServiceDetail from "./pages/ServiceDetail.js";
+import ServiceForm from "./pages/ServiceForm.js";
+import ServicesPage from "./pages/ServicesPage.js";
+import UsersPage from "./pages/UsersPage.js";
 
 export default function App() {
   return (
@@ -28,16 +29,16 @@ export default function App() {
         }
       >
         <Route index element={<Dashboard />} />
-        <Route path="events" element={<EventsPage />} />
-        <Route path="events/new" element={<EventForm />} />
-        <Route path="events/:id" element={<EventDetail />} />
-        <Route path="events/:id/edit" element={<EventForm />} />
-        <Route path="incidents" element={<IncidentsPage />} />
-        <Route path="incidents/new" element={<IncidentForm />} />
-        <Route path="incidents/:id" element={<IncidentDetail />} />
-        <Route path="incidents/:id/edit" element={<IncidentForm />} />
-        <Route path="zones" element={<ZonesPage />} />
-        <Route path="personnel" element={<PersonnelPage />} />
+        <Route path="services" element={<ServicesPage />} />
+        <Route path="services/new" element={<ServiceForm />} />
+        <Route path="services/:id" element={<ServiceDetail />} />
+        <Route path="services/:id/edit" element={<ServiceForm />} />
+        <Route path="attempts" element={<AttemptsPage />} />
+        <Route path="attempts/:id" element={<AttemptDetail />} />
+        <Route path="alerts" element={<AlertsPage />} />
+        <Route path="alerts/:id" element={<AlertDetail />} />
+        <Route path="rules" element={<RulesPage />} />
+        <Route path="users" element={<UsersPage />} />
         <Route path="audit" element={<AuditPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

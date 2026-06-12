@@ -24,7 +24,7 @@ export function errorHandler(error, _request, response, _next) {
   }
 
   response.status(status).json({
-    message: error.message || 'Внутренняя ошибка сервера',
-    details: error.details || null
+    message: status >= 500 ? "Внутренняя ошибка сервера" : error.message,
+    details: error.details || null,
   });
 }

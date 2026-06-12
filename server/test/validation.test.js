@@ -1,45 +1,69 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { eventSchema, loginSchema } from '../src/validation.js';
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  registerSchema,
+  ruleSchema,
+  serviceSchema,
+  userUpdateSchema,
+} from "../src/validation.js";
 
-test('event schema accepts a valid mass event', () => {
-  const parsed = eventSchema.parse({
-    title: 'Городской фестиваль безопасности',
-    category: 'Открытое мероприятие',
-    venue: 'Михайловская набережная',
-    address: 'Новосибирск, Михайловская набережная',
-    starts_at: '2026-06-12T12:00',
-    ends_at: '2026-06-12T22:00',
-    expected_attendance: '15000',
-    access_type: 'external',
-    risk_level: 'high',
-    status: 'planned',
-    description: 'Мероприятие с несколькими входными группами и внешним периметром.'
+test("service schema accepts a valid decoy service", () => {
+  const parsed = serviceSchema.parse({
+    name: "SSH-приманка",
+    service_type: "ssh",
+    protocol: "tcp",
+    listen_port: "2222",
+    enabled: true,
+    risk_level: "high",
+    banner: "SSH-2.0-OpenSSH_7.2p2 Ubuntu-4ubuntu2.10",
+    response_delay_ms: "120",
+    notes: "Имитирует старый SSH-сервер.",
   });
 
-  assert.equal(parsed.expected_attendance, 15000);
-  assert.equal(parsed.access_type, 'external');
+  assert.equal(parsed.listen_port, 2222);
+  assert.equal(parsed.response_delay_ms, 120);
 });
 
-test('event schema rejects unsupported risk levels', () => {
-  const result = eventSchema.safeParse({
-    title: 'Тестовое мероприятие',
-    category: 'Тест',
-    venue: 'Площадка',
-    address: 'Новосибирск, ул. Тестовая, 1',
-    starts_at: '2026-06-12T12:00',
-    ends_at: '2026-06-12T22:00',
-    expected_attendance: 1000,
-    access_type: 'internal',
-    risk_level: 'unknown',
-    status: 'planned',
-    description: 'Проверка валидации уровня риска мероприятия.'
+test("rule schema rejects short windows", () => {
+  const result = ruleSchema.safeParse({
+    name: "Сканирование",
+    window_seconds: 5,
+    min_attempts: 1,
+    min_distinct_ports: 1,
+    severity: "high",
+    enabled: true,
+    description: "Проверка правила.",
   });
 
   assert.equal(result.success, false);
 });
 
-test('login schema requires a non-empty identity and password', () => {
-  assert.equal(loginSchema.safeParse({ identity: 'admin', password: 'admin123' }).success, true);
-  assert.equal(loginSchema.safeParse({ identity: '', password: '123' }).success, false);
+test("register schema requires proper credentials", () => {
+  assert.equal(
+    registerSchema.safeParse({
+      username: "operator1",
+      email: "operator1@example.com",
+      password: "secret123",
+    }).success,
+    true,
+  );
+
+  assert.equal(
+    registerSchema.safeParse({
+      username: "bad user",
+      email: "bad",
+      password: "123",
+    }).success,
+    false,
+  );
+});
+
+test("user update schema parses active flags", () => {
+  const parsed = userUpdateSchema.parse({
+    role: "coordinator",
+    is_active: "true",
+  });
+
+  assert.equal(parsed.role, "coordinator");
+  assert.equal(parsed.is_active, true);
 });

@@ -1,8 +1,8 @@
 import { SearchX } from "lucide-react";
 
 export default function EmptyState({
-  title = "Нет данных",
-  text = "Попробуйте изменить фильтры.",
+  title = "Ничего не найдено",
+  text = "Попробуйте изменить фильтры или добавить запись.",
 }) {
   return (
     <div className="empty-state">

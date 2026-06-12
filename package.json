@@ -1,8 +1,8 @@
 {
-  "name": "mass-event-security",
+  "name": "netdecoy",
   "version": "1.0.0",
   "private": true,
-  "description": "Full-stack lab project for security of internal and external mass events.",
+  "description": "Full-stack lab project for the NetDecoy network honeypot system.",
   "workspaces": [
     "server",
     "client"
@@ -11,11 +11,9 @@
     "dev": "concurrently -n API,WEB -c cyan,green \"npm run dev --workspace server\" \"npm run dev --workspace client\"",
     "start": "npm run start --workspace server",
     "build": "npm run build --workspace client",
-    "test": "npm run test --workspaces --if-present",
-    "practice2:start": "bash scripts/practice2-start.sh",
-    "practice2:stop": "bash scripts/practice2-stop.sh"
+    "test": "npm run test --workspaces --if-present"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^10.0.3"
   }
 }

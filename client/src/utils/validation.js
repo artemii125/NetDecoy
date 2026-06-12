@@ -1,8 +1,11 @@
 const messages = {
   required: "Заполните поле",
+  email: "Введите корректный email",
+  integer: "Значение должно быть целым числом",
+  port: "Порт должен быть от 1 до 65535",
+  delay: "Задержка должна быть от 0 до 10000 мс",
+  shortPassword: "Пароль должен содержать минимум 6 символов",
   date: "Укажите корректную дату и время",
-  dateOrder: "Дата завершения должна быть позже даты начала",
-  phone: "Укажите телефон в формате +7 999 000-00-00",
 };
 
 function text(value) {
@@ -32,20 +35,46 @@ function requireText(errors, form, field, min, max, label = "Значение") 
   }
 }
 
-function requireNumber(errors, form, field, min, max, label = "Число") {
-  const value = Number(form[field]);
+function requireEmail(errors, form, field) {
+  const value = text(form[field]);
+
+  if (!value) {
+    add(errors, field, messages.required);
+    return;
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    add(errors, field, messages.email);
+  }
+}
+
+function requireInteger(errors, form, field, min, max, label = "Число") {
+  const raw = text(form[field]);
+
+  if (!raw) {
+    add(errors, field, messages.required);
+    return;
+  }
+
+  const value = Number(raw);
 
   if (!Number.isInteger(value)) {
-    add(errors, field, `${label} должно быть целым числом`);
+    add(errors, field, messages.integer);
     return;
   }
 
   if (value < min || value > max) {
-    add(errors, field, `${label} должно быть от ${min} до ${max}`);
+    add(errors, field, label === "Порт" ? messages.port : `${label} должно быть от ${min} до ${max}`);
   }
 }
 
-function requireDate(errors, form, field) {
+function requireSelect(errors, form, field) {
+  if (!text(form[field])) {
+    add(errors, field, messages.required);
+  }
+}
+
+function requireDateTime(errors, form, field) {
   const value = text(form[field]);
 
   if (!value) {
@@ -54,19 +83,12 @@ function requireDate(errors, form, field) {
   }
 
   const date = new Date(value);
-
   if (Number.isNaN(date.getTime())) {
     add(errors, field, messages.date);
     return null;
   }
 
   return date;
-}
-
-function requireSelect(errors, form, field) {
-  if (!text(form[field])) {
-    add(errors, field, "Выберите значение");
-  }
 }
 
 export function hasErrors(errors) {
@@ -89,7 +111,7 @@ export function serverDetailsToFieldErrors(details) {
 
 export function validateLogin(form) {
   const errors = {};
-  requireText(errors, form, "identity", 3, 120, "Логин или email");
+  requireText(errors, form, "identity", 1, 120, "Логин или email");
   requireText(errors, form, "password", 6, 120, "Пароль");
   return errors;
 }
@@ -97,108 +119,61 @@ export function validateLogin(form) {
 export function validateRegister(form) {
   const errors = {};
   requireText(errors, form, "username", 3, 40, "Логин");
-  requireText(errors, form, "email", 5, 120, "Email");
+  requireEmail(errors, form, "email");
   requireText(errors, form, "password", 6, 120, "Пароль");
-
-  if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(form.email))) {
-    add(errors, "email", "Введите корректный email");
-  }
-
   return errors;
 }
 
-export function validateEvent(form) {
+export function validateService(form) {
   const errors = {};
-  requireText(errors, form, "title", 3, 160, "Название");
-  requireText(errors, form, "category", 2, 80, "Категория");
-  requireText(errors, form, "venue", 2, 140, "Площадка");
-  requireText(errors, form, "address", 5, 220, "Адрес");
-  requireNumber(
-    errors,
-    form,
-    "expected_attendance",
-    1,
-    500000,
-    "Количество участников",
-  );
-  requireSelect(errors, form, "access_type");
+  requireText(errors, form, "name", 3, 120, "Название");
+  requireSelect(errors, form, "service_type");
+  requireInteger(errors, form, "listen_port", 1, 65535, "Порт");
   requireSelect(errors, form, "risk_level");
-  requireSelect(errors, form, "status");
-  requireText(errors, form, "description", 10, 2000, "Описание");
+  requireInteger(errors, form, "response_delay_ms", 0, 10000, "Задержка");
 
-  const start = requireDate(errors, form, "starts_at");
-  const end = requireDate(errors, form, "ends_at");
+  if (text(form.banner).length > 1000) {
+    add(errors, "banner", "Баннер должен быть не длиннее 1000 символов");
+  }
 
-  if (start && end && end <= start) {
-    add(errors, "ends_at", messages.dateOrder);
+  if (text(form.notes).length > 2000) {
+    add(errors, "notes", "Описание должно быть не длиннее 2000 символов");
   }
 
   return errors;
 }
 
-export function validateZone(form) {
+export function validateRule(form) {
   const errors = {};
-  requireSelect(errors, form, "event_id");
-  requireText(errors, form, "name", 2, 120, "Название зоны");
-  requireSelect(errors, form, "zone_type");
-  requireNumber(errors, form, "capacity", 0, 500000, "Вместимость");
-  requireText(
-    errors,
-    form,
-    "responsible_unit",
-    2,
-    120,
-    "Ответственное подразделение",
-  );
-  requireSelect(errors, form, "status");
-
-  if (text(form.notes).length > 1000) {
-    add(errors, "notes", "Примечание должно быть не длиннее 1000 символов");
-  }
-
-  return errors;
-}
-
-export function validateIncident(form) {
-  const errors = {};
-  requireSelect(errors, form, "event_id");
-  requireText(errors, form, "title", 3, 160, "Название");
-  requireSelect(errors, form, "incident_type");
+  requireText(errors, form, "name", 3, 120, "Название правила");
+  requireInteger(errors, form, "window_seconds", 10, 86400, "Окно анализа");
+  requireInteger(errors, form, "min_attempts", 1, 10000, "Минимум попыток");
+  requireInteger(errors, form, "min_distinct_ports", 1, 65535, "Минимум портов");
   requireSelect(errors, form, "severity");
-  requireSelect(errors, form, "status");
-  requireDate(errors, form, "reported_at");
-  requireText(errors, form, "description", 10, 2000, "Описание");
 
-  if (text(form.response_summary).length > 1000) {
-    add(
-      errors,
-      "response_summary",
-      "Реагирование должно быть не длиннее 1000 символов",
-    );
+  if (text(form.description).length > 2000) {
+    add(errors, "description", "Описание должно быть не длиннее 2000 символов");
   }
 
   return errors;
 }
 
-export function validatePersonnel(form) {
+export function validateUser(form) {
   const errors = {};
-  requireSelect(errors, form, "event_id");
-  requireText(errors, form, "full_name", 3, 120, "ФИО");
-  requireText(errors, form, "role", 2, 80, "Роль");
-  requireText(errors, form, "unit", 2, 100, "Подразделение");
-  requireText(errors, form, "phone", 5, 40, "Телефон");
-  requireSelect(errors, form, "status");
-
-  if (form.phone && !/^\+?[0-9\s().-]{5,40}$/.test(text(form.phone))) {
-    add(errors, "phone", messages.phone);
+  requireSelect(errors, form, "role");
+  if (!["true", "false", true, false].includes(form.is_active)) {
+    add(errors, "is_active", "Укажите состояние пользователя");
   }
+  return errors;
+}
 
-  const start = requireDate(errors, form, "shift_start");
-  const end = requireDate(errors, form, "shift_end");
+export function requireDateRange(errors, startField, endField, form) {
+  const start = requireDateTime(errors, form, startField);
+  const end = requireDateTime(errors, form, endField);
 
   if (start && end && end <= start) {
-    add(errors, "shift_end", messages.dateOrder);
+    add(errors, endField, "Дата завершения должна быть позже даты начала");
   }
 
-  return errors;
+  return { start, end };
 }

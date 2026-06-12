@@ -10,25 +10,26 @@ export function registerAuditRoutes(app) {
     requireRole("admin", "coordinator"),
     asyncHandler(async (request, response) => {
       const { page, limit, offset } = paginate(request.query);
-      const total = Number(
-        (await one("SELECT COUNT(*) AS count FROM audit_logs")).count,
-      );
-      const rows = (
-        await all(
-          `SELECT a.*, u.username
+      const total = Number((await one("SELECT COUNT(*) AS count FROM audit_logs")).count);
+      const rows = await all(
+        `SELECT a.*, u.username
          FROM audit_logs a
          LEFT JOIN users u ON u.id = a.user_id
-         ORDER BY a.created_at DESC, a.id DESC
+         ORDER BY a.created_at DESC
          LIMIT ? OFFSET ?`,
-          [limit, offset],
-        )
-      ).map((row) => ({
-        ...row,
-        before_state: readJson(row.before_state),
-        after_state: readJson(row.after_state),
-      }));
+        [limit, offset],
+      );
 
-      response.json({ items: rows, page, limit, total });
+      response.json({
+        items: rows.map((row) => ({
+          ...row,
+          before_state: readJson(row.before_state, null),
+          after_state: readJson(row.after_state, null),
+        })),
+        page,
+        limit,
+        total,
+      });
     }),
   );
 }

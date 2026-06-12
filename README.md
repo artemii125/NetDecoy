@@ -1,156 +1,116 @@
-# Безопасность внутренних и внешних массовых мероприятий
+# NetDecoy
 
-Проект для лабораторной работы №4: REST API, реляционная база данных, JWT-аутентификация, SPA-интерфейс, CRUD, обработка ошибок и базовая CI-проверка.
+Веб-приложение для обнаружения сканирования сети через систему сетевых приманок.
+Серверная часть запускает многопоточный TCP-слушатель: для каждой включенной
+приманки создается отдельный worker, который ожидает подключения на заданном
+порту, отправляет имитационный баннер сервиса и фиксирует IP-адрес источника.
 
 ## Стек
 
-- Backend: Node.js, Express, JWT, bcryptjs, helmet, express-rate-limit, zod.
-- Database: PostgreSQL, схема создается автоматически при первом запуске backend.
-- Frontend: React, Vite, React Router, Fetch API, lucide-react.
-- CI/CD: GitHub Actions запускает установку зависимостей, тесты и сборку клиента.
+- Backend: Node.js, Express, PostgreSQL, JWT, bcrypt, helmet, rate limiting.
+- Listener: `worker_threads` + TCP-сокеты из модуля `net`.
+- Frontend: React, Vite, React Router, Fetch API.
+- База данных: PostgreSQL.
 
 ## Быстрый запуск
 
+1. Установить зависимости:
+
 ```bash
 npm install
+```
+
+2. Создать базу данных PostgreSQL:
+
+```sql
+CREATE USER netdecoy WITH PASSWORD 'netdecoy_password';
+CREATE DATABASE netdecoy OWNER netdecoy;
+```
+
+То же самое лежит в файле `scripts/setup-db.sql`. Если `psql` доступен в PATH,
+можно выполнить:
+
+```powershell
+psql -h 127.0.0.1 -U postgres -f scripts/setup-db.sql
+```
+
+3. Скопировать примеры переменных окружения:
+
+```powershell
+Copy-Item server/.env.example server/.env
+Copy-Item client/.env.example client/.env
+```
+
+4. Запустить API и SPA:
+
+```bash
 npm run dev
 ```
 
 После запуска:
 
 - SPA: http://localhost:5173
-- API: http://localhost:5000/api/health
+- API health: http://localhost:5000/api/health
 
-Тестовый администратор:
+Если PowerShell блокирует команду `npm`, запускайте команды через `npm.cmd`:
 
-- Логин: `admin`
-- Пароль: `admin123`
-
-## Сущности
-
-- `users` - пользователи с ролями и хешированными паролями.
-- `events` - внутренние и внешние массовые мероприятия.
-- `security_zones` - зоны контроля: входы, сцена, периметр, медпункт, парковка.
-- `incidents` - события безопасности, привязанные к мероприятию и зоне.
-- `personnel` - сотрудники охраны, координаторы, медики, волонтеры.
-- `audit_logs` - журнал действий пользователей.
-
-## База данных
-
-В проекте используется настоящая реляционная СУБД PostgreSQL. Mock API не используется.
-
-Backend при запуске подключается к PostgreSQL, создает таблицы, индексы, внешние ключи и добавляет начальные данные, если таблица пользователей пуста. Параметры подключения задаются в `server/.env`:
-
-```bash
-PGHOST=localhost
-PGPORT=5432
-PGDATABASE=eventsecure
-PGUSER=eventsecure
-PGPASSWORD=eventsecure_password
+```powershell
+npm.cmd install
+npm.cmd run dev
 ```
 
-## Основные эндпоинты
+## Демо-пользователи
 
-- `POST /api/auth/register` - регистрация.
-- `POST /api/auth/login` - вход и получение JWT.
-- `GET /api/auth/me` - текущий пользователь.
-- `GET/POST/PUT/DELETE /api/events` - CRUD мероприятий.
-- `GET/POST/PUT/DELETE /api/zones` - CRUD зон безопасности.
-- `GET/POST/PUT/DELETE /api/incidents` - CRUD инцидентов.
-- `GET/POST/PUT/DELETE /api/personnel` - CRUD персонала.
-- `GET /api/dashboard` - сводка для главной панели.
-- `GET /api/audit` - журнал аудита.
+- `admin / admin123` — администратор.
+- `analyst / secure123` — аналитик ИБ.
+- `operator / operator123` — оператор просмотра.
 
-## Безопасность
+## Что реализовано
 
-Пароли хранятся только в виде bcrypt-хешей. Доступ к защищенным ресурсам требует заголовок `Authorization: Bearer <token>`. Для API включены security-заголовки `helmet`, ограничение частоты запросов, CORS для фронтенда, централизованная обработка ошибок и валидация входных JSON-данных через `zod`.
+- Авторизация и регистрация пользователей.
+- Роли: администратор, аналитик ИБ, оператор.
+- CRUD приманок и правил обнаружения.
+- Журнал попыток соединения с фильтрацией и пагинацией.
+- Алерты сканирования с изменением статуса.
+- Журнал аудита действий пользователей и системных событий.
+- Валидация входных данных на клиенте и сервере.
+- Хеширование паролей через bcrypt.
+- JWT-аутентификация.
+- Многопоточный TCP-слушатель для имитации сервисов.
 
-В SPA токен хранится в `localStorage`, что удобно для лабораторного стенда, но в промышленном варианте предпочтительнее httpOnly SameSite cookie с CSRF-защитой. На клиенте реализован перехват `401 Unauthorized`: токен удаляется, пользователь возвращается на страницу входа.
+## Порты приманок по умолчанию
 
-## Валидация ввода
+- SSH: `2222`
+- FTP: `2121`
+- Telnet: `2323`
+- HTTP: `8080`
+- RDP: `3389`
 
-Проверка данных реализована на двух уровнях:
+Если порт занят, приманка не ломает весь сервер: ошибка сохраняется в поле
+`last_error`, остальные слушатели продолжают работать.
 
-- На клиенте: формы входа, регистрации, мероприятий, инцидентов, зон и персонала проверяют обязательные поля, длину текста, числовые диапазоны, email, телефон и порядок дат до отправки запроса.
-- На сервере: все входящие JSON-запросы повторно проверяются через `zod`, поэтому некорректные данные не попадают в базу даже при прямом запросе к API.
-
-Ошибки отображаются под конкретными полями, а серверные ответы `400 Bad Request` раскладываются обратно по полям формы.
-
-## Хост practice2
-
-Для сервера `practice2` из НГТУ сейчас видны такие пробросы:
-
-- Виртуальный сервер: `practice2`
-- Внутренний адрес: `172.17.29.20`
-- SSH: `ssh.cloud.nstu.ru:5310`
-- Frontend: внутренний `172.17.29.20:80` → внешний `http://217.71.129.139:5350`
-- Backend API: внутренний `172.17.29.20:1337` → внешний `http://217.71.129.139:5698/api`
-- PostgreSQL: локальная база на сервере `practice2`, база `eventsecure`
-
-Готовые примеры конфигурации лежат в `server/.env.practice2.example` и `client/.env.practice2.example`.
-
-На сервере `practice2` можно создать `.env` файлы так:
-
-`server/.env`
+## Проверка
 
 ```bash
-SERVER_PORT=1337
-SERVER_HOST=0.0.0.0
-CLIENT_ORIGIN=http://217.71.129.139:5350,http://localhost:5173
-JWT_SECRET=change-this-secret
-JWT_EXPIRES_IN=7d
-PGHOST=localhost
-PGPORT=5432
-PGDATABASE=eventsecure
-PGUSER=eventsecure
-PGPASSWORD=eventsecure_password
-```
-
-`client/.env`
-
-```bash
-VITE_API_URL=http://217.71.129.139:5698/api
-VITE_DEV_HOST=0.0.0.0
-VITE_DEV_PORT=5173
-VITE_PREVIEW_HOST=0.0.0.0
-VITE_PREVIEW_PORT=4173
-```
-
-После этого production-запуск:
-
-```bash
-npm install
+npm test
 npm run build
-npm run practice2:start
 ```
 
-Открывать в браузере: `http://217.71.129.139:5350`.
-
-Фронтенд отдается через Apache на порту `80`, потому что порт `1194` на сервере уже занят OpenVPN. Backend работает как systemd-служба `eventsecure-api.service`.
-
-Для удобства есть готовый запуск в фоне:
+## Загрузка на GitHub
 
 ```bash
-npm run practice2:start
+git init
+git add .
+git commit -m "Initial NetDecoy project"
+git branch -M main
+git remote add origin https://github.com/<username>/<repo>.git
+git push -u origin main
 ```
 
-Остановка:
+Если репозиторий уже подключен, достаточно:
 
 ```bash
-npm run practice2:stop
-```
-
-Логи после запуска:
-
-```bash
-journalctl -u eventsecure-api.service -f
-tail -f /var/log/apache2/error.log
-```
-
-## Скрипты
-
-```bash
-npm run dev      # API и SPA одновременно
-npm run build    # сборка фронтенда
-npm test         # тесты workspace-пакетов
+git add .
+git commit -m "Transform project to NetDecoy honeypot"
+git push
 ```

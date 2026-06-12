@@ -6,13 +6,15 @@ import morgan from "morgan";
 import { clientOrigins } from "./config.js";
 import { errorHandler, HttpError, notFoundHandler } from "./http.js";
 import { registerAuditRoutes } from "./routes/audit.js";
+import { registerAlertRoutes } from "./routes/alerts.js";
+import { registerAttemptRoutes } from "./routes/attempts.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerDashboardRoutes } from "./routes/dashboard.js";
-import { registerEventRoutes } from "./routes/events.js";
 import { registerHealthRoutes } from "./routes/health.js";
-import { registerIncidentRoutes } from "./routes/incidents.js";
-import { registerPersonnelRoutes } from "./routes/personnel.js";
-import { registerZoneRoutes } from "./routes/zones.js";
+import { registerListenerRoutes } from "./routes/listener.js";
+import { registerRuleRoutes } from "./routes/rules.js";
+import { registerServiceRoutes } from "./routes/services.js";
+import { registerUserRoutes } from "./routes/users.js";
 
 export function createApp() {
   const app = express();
@@ -26,9 +28,7 @@ export function createApp() {
           return callback(null, true);
         }
 
-        return callback(
-          new HttpError(403, "Источник запроса не разрешен CORS"),
-        );
+        return callback(new HttpError(403, "Источник запроса не разрешен CORS"));
       },
       credentials: true,
     }),
@@ -49,10 +49,12 @@ export function createApp() {
   registerHealthRoutes(app);
   registerAuthRoutes(app);
   registerDashboardRoutes(app);
-  registerEventRoutes(app);
-  registerZoneRoutes(app);
-  registerIncidentRoutes(app);
-  registerPersonnelRoutes(app);
+  registerServiceRoutes(app);
+  registerAttemptRoutes(app);
+  registerAlertRoutes(app);
+  registerRuleRoutes(app);
+  registerUserRoutes(app);
+  registerListenerRoutes(app);
   registerAuditRoutes(app);
 
   app.use(notFoundHandler);

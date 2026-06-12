@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { audit, insert, one, run } from "../db.js";
+import { audit, insert, one } from "../db.js";
 import { asyncHandler, HttpError } from "../http.js";
 import { requireAuth, signToken } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -17,10 +17,7 @@ export function registerAuthRoutes(app) {
       );
 
       if (existing) {
-        throw new HttpError(
-          409,
-          "Пользователь с таким логином или email уже существует",
-        );
+        throw new HttpError(409, "Пользователь с таким логином или email уже существует");
       }
 
       const passwordHash = await bcrypt.hash(request.body.password, 10);
@@ -29,10 +26,10 @@ export function registerAuthRoutes(app) {
          VALUES (?, ?, ?, 'operator')`,
         [request.body.username, request.body.email, passwordHash],
       );
-      const user = publicUser(
-        await one("SELECT * FROM users WHERE id = ?", [userId]),
-      );
+      const user = publicUser(await one("SELECT * FROM users WHERE id = ?", [userId]));
       const token = signToken(user);
+
+      await audit(user, "users", user.id, "INSERT", null, user);
 
       response.status(201).json({ token, user });
     }),
@@ -47,7 +44,7 @@ export function registerAuthRoutes(app) {
         [request.body.identity, request.body.identity],
       );
 
-      if (!user) {
+      if (!user || user.is_active === false) {
         throw new HttpError(401, "Неверный логин или пароль");
       }
 
@@ -60,14 +57,12 @@ export function registerAuthRoutes(app) {
         throw new HttpError(401, "Неверный логин или пароль");
       }
 
-      await audit(publicUser(user), "users", user.id, "LOGIN", null, {
+      const safeUser = publicUser(user);
+      await audit(safeUser, "users", user.id, "LOGIN", null, {
         username: user.username,
       });
-      await run("UPDATE users SET created_at = created_at WHERE id = ?", [
-        user.id,
-      ]);
 
-      response.json({ token: signToken(user), user: publicUser(user) });
+      response.json({ token: signToken(safeUser), user: safeUser });
     }),
   );
 

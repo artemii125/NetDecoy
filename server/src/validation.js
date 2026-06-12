@@ -1,77 +1,63 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-export const roles = ['admin', 'coordinator', 'operator'];
-export const accessTypes = ['internal', 'external'];
-export const riskLevels = ['low', 'medium', 'high', 'critical'];
-export const eventStatuses = ['planned', 'active', 'completed', 'cancelled'];
-export const zoneTypes = ['perimeter', 'entry', 'stage', 'backstage', 'evacuation', 'medical', 'parking'];
-export const zoneStatuses = ['ready', 'limited', 'closed'];
-export const incidentSeverities = ['low', 'medium', 'high', 'critical'];
-export const incidentStatuses = ['new', 'in_progress', 'resolved', 'false_alarm'];
-export const personnelStatuses = ['scheduled', 'on_shift', 'standby', 'off_shift'];
+export const roles = ["admin", "coordinator", "operator"];
+export const serviceTypes = ["ssh", "ftp", "telnet", "http", "https", "rdp", "smb", "custom"];
+export const riskLevels = ["low", "medium", "high", "critical"];
+export const alertStatuses = ["open", "acknowledged", "closed"];
 
-const optionalText = z
-  .string()
-  .trim()
-  .optional()
-  .nullable()
-  .transform((value) => value || null);
+const text = (min, max) => z.string().trim().min(min).max(max);
+const optionalText = (max) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .nullable()
+    .transform((value) => value || null);
 
 export const registerSchema = z.object({
-  username: z.string().trim().min(3).max(40),
-  email: z.string().trim().email().max(120),
-  password: z.string().min(6).max(120)
+  username: z
+    .string()
+    .trim()
+    .min(3, "Логин должен быть не короче 3 символов")
+    .max(40, "Логин слишком длинный")
+    .regex(/^[A-Za-zА-Яа-яЁё0-9_.-]+$/, "Логин содержит недопустимые символы"),
+  email: z.string().trim().email("Некорректный email").max(120),
+  password: z.string().min(6, "Пароль должен содержать минимум 6 символов").max(100),
 });
 
 export const loginSchema = z.object({
-  identity: z.string().trim().min(3).max(120),
-  password: z.string().min(6).max(120)
+  identity: z.string().trim().min(1, "Укажите логин или email"),
+  password: z.string().min(1, "Укажите пароль"),
 });
 
-export const eventSchema = z.object({
-  title: z.string().trim().min(3).max(160),
-  category: z.string().trim().min(2).max(80),
-  venue: z.string().trim().min(2).max(140),
-  address: z.string().trim().min(5).max(220),
-  starts_at: z.string().trim().min(10).max(40),
-  ends_at: z.string().trim().min(10).max(40),
-  expected_attendance: z.coerce.number().int().min(1).max(500000),
-  access_type: z.enum(accessTypes),
+export const serviceSchema = z.object({
+  name: text(3, 120),
+  service_type: z.enum(serviceTypes),
+  protocol: z.enum(["tcp"]).default("tcp"),
+  listen_port: z.coerce.number().int().min(1).max(65535),
+  enabled: z.coerce.boolean().default(true),
   risk_level: z.enum(riskLevels),
-  status: z.enum(eventStatuses),
-  description: z.string().trim().min(10).max(2000)
+  banner: optionalText(1000),
+  response_delay_ms: z.coerce.number().int().min(0).max(10000).default(150),
+  notes: optionalText(2000),
 });
 
-export const zoneSchema = z.object({
-  event_id: z.coerce.number().int().positive(),
-  name: z.string().trim().min(2).max(120),
-  zone_type: z.enum(zoneTypes),
-  capacity: z.coerce.number().int().min(0).max(500000),
-  responsible_unit: z.string().trim().min(2).max(120),
-  status: z.enum(zoneStatuses),
-  notes: optionalText
+export const ruleSchema = z.object({
+  name: text(3, 120),
+  window_seconds: z.coerce.number().int().min(10).max(86400),
+  min_attempts: z.coerce.number().int().min(1).max(10000),
+  min_distinct_ports: z.coerce.number().int().min(1).max(65535),
+  severity: z.enum(riskLevels),
+  enabled: z.coerce.boolean().default(true),
+  description: optionalText(2000),
 });
 
-export const incidentSchema = z.object({
-  event_id: z.coerce.number().int().positive(),
-  zone_id: z.coerce.number().int().positive().optional().nullable(),
-  title: z.string().trim().min(3).max(160),
-  incident_type: z.string().trim().min(2).max(80),
-  severity: z.enum(incidentSeverities),
-  status: z.enum(incidentStatuses),
-  reported_at: z.string().trim().min(10).max(40),
-  description: z.string().trim().min(10).max(2000),
-  response_summary: optionalText,
-  assigned_to: z.coerce.number().int().positive().optional().nullable()
+export const alertUpdateSchema = z.object({
+  status: z.enum(alertStatuses),
 });
 
-export const personnelSchema = z.object({
-  event_id: z.coerce.number().int().positive(),
-  full_name: z.string().trim().min(3).max(120),
-  role: z.string().trim().min(2).max(80),
-  unit: z.string().trim().min(2).max(100),
-  phone: z.string().trim().min(5).max(40),
-  shift_start: z.string().trim().min(10).max(40),
-  shift_end: z.string().trim().min(10).max(40),
-  status: z.enum(personnelStatuses)
+export const userUpdateSchema = z.object({
+  role: z.enum(roles),
+  is_active: z.coerce.boolean(),
 });

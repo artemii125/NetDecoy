@@ -5,26 +5,26 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem("security_user");
+    const stored = localStorage.getItem("netdecoy_user");
     return stored ? JSON.parse(stored) : null;
   });
   const [ready, setReady] = useState(false);
 
   function applySession(token, nextUser) {
-    localStorage.setItem("security_token", token);
-    localStorage.setItem("security_user", JSON.stringify(nextUser));
+    localStorage.setItem("netdecoy_token", token);
+    localStorage.setItem("netdecoy_user", JSON.stringify(nextUser));
     setUser(nextUser);
   }
 
   function logout() {
-    localStorage.removeItem("security_token");
-    localStorage.removeItem("security_user");
+    localStorage.removeItem("netdecoy_token");
+    localStorage.removeItem("netdecoy_user");
     setUser(null);
   }
 
   useEffect(() => {
     setUnauthorizedHandler(logout);
-    const token = localStorage.getItem("security_token");
+    const token = localStorage.getItem("netdecoy_token");
 
     if (!token) {
       setReady(true);
@@ -46,8 +46,10 @@ export function AuthProvider({ children }) {
       user,
       ready,
       isAuthenticated: Boolean(user),
+      canAdmin: user?.role === "admin",
       canManage: ["admin", "coordinator"].includes(user?.role),
       canDelete: user?.role === "admin",
+      canViewAudit: ["admin", "coordinator"].includes(user?.role),
       login: async (identity, password) => {
         const result = await api.login({ identity, password });
         applySession(result.token, result.user);
